@@ -139,11 +139,13 @@ dialog.inv{max-width:980px;width:calc(100% - 24px);padding:0;overflow:hidden}
       <div class="sp"></div>
       <span class="sync" id="sync"></span>
       <a class="hbtn" href="passes.html">Passes &amp; Tickets</a>
+
       <button class="hbtn" id="refresh" type="button">Refresh</button>
       <button class="hbtn" id="lock" type="button">Admin login</button>
     </div>
     <nav role="tablist">
       <button role="tab" aria-selected="true" data-tab="dash">Dashboard</button>
+       <button role="tab" aria-selected="false" data-tab="collections">Collections</button>
       <button role="tab" aria-selected="false" data-tab="submit">Submit expense</button>
       <button role="tab" aria-selected="false" data-tab="records">Records</button>
       <button role="tab" aria-selected="false" data-tab="admin" id="adminTab" hidden>Admin portal <span class="badge" id="pendBadge" hidden>0</span></button>
@@ -181,6 +183,81 @@ dialog.inv{max-width:980px;width:calc(100% - 24px);padding:0;overflow:hidden}
         <div class="card"><h2>Payment mode</h2><div class="hbars" id="modes"></div></div>
         <div class="card"><h2>Top paid to</h2><div class="hbars" id="payees"></div></div>
       </div>
+    </div>
+  </section>
+
+   <!-- DAILY COLLECTIONS -->
+  <section id="tab-collections" hidden>
+    <div class="grid kpis" style="margin-bottom:16px">
+      <div class="card kpi gold"><div class="lbl">Total collections</div><div class="val" id="cTotal">0</div><div class="sub" id="cCount">0 entries</div></div>
+      <div class="card kpi"><div class="lbl">Today's collection</div><div class="val" id="cToday">0</div><div class="sub" id="cTodaySub">0 entries today</div></div>
+      <div class="card kpi"><div class="lbl">Net balance (Col - Exp)</div><div class="val" id="cNet">0</div><div class="sub">Collections vs approved spend</div></div>
+      <div class="card kpi"><div class="lbl">Top match / stage</div><div class="val" id="cTopVal">0</div><div class="sub" id="cTopSub">-</div></div>
+    </div>
+
+<!-- Admin-only entry form for Daily Collections -->
+    <div class="card" id="colAdminBox" style="margin-bottom:16px" hidden>
+      <h2 id="cFormTitle">Record daily match collection</h2>
+      <form id="form-c" autocomplete="off">
+        <div class="f">
+          <div>
+            <label for="cDate">Date</label>
+            <input id="cDate" type="date" required>
+          </div>
+          <div>
+            <label for="cStage">Match / Stage</label>
+            <select id="cStage" required></select>
+          </div>
+          <div>
+            <label for="cType">Collection Type</label>
+            <select id="cType" required></select>
+          </div>
+          <div>
+            <label for="cAmt">Amount (<span class="cur"></span>)</label>
+            <input id="cAmt" type="number" step="0.01" min="0.01" inputmode="decimal" required>
+          </div>
+          <div>
+            <label for="cMode">Payment Mode</label>
+            <select id="cMode"></select>
+          </div>
+          <div>
+            <label for="cBy">Collected By</label>
+            <input id="cBy" type="text" maxlength="60" placeholder="Committee member / counter">
+          </div>
+          <div class="full">
+            <label for="cNotes">Notes</label>
+            <input id="cNotes" type="text" maxlength="300" placeholder="Optional details (e.g. Gate 1 & 2 tickets, sponsor name)">
+          </div>
+        </div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn gold" id="cSave" type="submit">Save collection</button>
+          <button class="btn ghost" id="cCancel" type="button" hidden>Cancel edit</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="grid two" style="margin-bottom:16px">
+      <div class="card">
+        <h2>Collections by match / stage</h2>
+        <div class="hbars" id="cStageBars"></div>
+      </div>
+      <div class="card">
+        <h2>Collections by date</h2>
+        <div class="cols" id="cDailyCols"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Daily collection register <span class="sub2" id="cListCount"></span></h2>
+      <div class="filters">
+        <input class="s" id="cqSearch" type="search" placeholder="Search stage, type, collector, notes">
+        <select id="cqStage"><option value="">All matches / stages</option></select>
+        <input id="cqFrom" type="date" aria-label="From date">
+        <input id="cqTo" type="date" aria-label="To date">
+        <button class="btn ghost" id="cCsv" type="button">Export CSV</button>
+      </div>
+      <div class="scroll" id="cRecords"></div>
+      <div class="row" style="justify-content:flex-end;margin-top:14px;font-weight:600">Filtered total: <span id="cFiltTotal">0</span></div>
     </div>
   </section>
 
@@ -289,7 +366,7 @@ dialog.inv{max-width:980px;width:calc(100% - 24px);padding:0;overflow:hidden}
 /* =====================  SETTINGS  ===================== */
 const CONFIG = {
   // Paste your Google Apps Script Web App URL here (ends with /exec). Leave empty for demo mode.
-  API_URL: 'https://script.google.com/macros/s/AKfycbx6i8rO3povgFqPMgPequijirEY2v1e9iQ04x0a6gNHy04Kr1bqg0ubCv82zd1uZsRuyA/exec',
+  API_URL: 'https://script.google.com/macros/s/AKfycbw-PAK-cJq1aPq0Lfh5ZC-DsJcF62c_GjQs9apLcB_dIbsSP4mfo_hrwHdsq1EyNHUIQg/exec',
   TOURNAMENT: 'Pulari Golden Cup',
   CLUB: 'Pulari',
   CURRENCY: '₹',
@@ -304,6 +381,32 @@ const CATEGORIES = [
   ['Jerseys & Kits','#2b8a5a'], ['Food & Refreshments','#e07a1f'], ['Medical & First Aid','#c0392b'],
   ['Sound, Lights & Decor','#6a4c93'], ['Printing & Publicity','#2f6fb3'], ['Transport','#4a9d9c'],
   ['Security & Volunteers','#7a8450'], ['Miscellaneous','#8a8f8c']
+];
+const MATCH_GROUPS = [
+  {
+    label: 'Group / League Matches',
+    items: ['1st Match', '2nd Match', '3rd Match']
+  },
+  {
+    label: 'Quarter-Finals',
+    items: ['1st Quarter-Final', '2nd Quarter-Final', '3rd Quarter-Final', '4th Quarter-Final']
+  },
+  {
+    label: 'Semi-Finals (Tie 1 & Tie 2)',
+    items: [
+      'Semi-Final 1 – 1st Leg',
+      'Semi-Final 1 – 2nd Leg',
+      'Semi-Final 2 – 1st Leg',
+      'Semi-Final 2 – 2nd Leg'
+    ]
+  },
+  {
+    label: 'Championship',
+    items: ['Final']
+  }
+];
+const COLLECTION_TYPES = [
+  'Gate Tickets'
 ];
 const MODES = ['Cash','UPI'];
 const FILE_HINT = 'Photos are resized automatically. PDF up to ' + CONFIG.MAX_UPLOAD_MB + ' MB.';
@@ -320,9 +423,9 @@ const stOf = e => e.status || 'Approved';
 const DEMO = !CONFIG.API_URL;
 const demoPin = () => { try { return localStorage.getItem('pgc_demo_pin') || '1234'; } catch (e) { return '1234'; } };
 
-let state = { expenses: [], budget: 0, pendingCount: 0, passSummary: null, passes: [] };
+let state = { expenses: [], collections: [], budget: 0, pendingCount: 0, passSummary: null, passes: [] };
 let pin = ''; try { pin = sessionStorage.getItem('pgc_pin') || ''; } catch (e) {}
-let admin = false, editingId = null;
+let admin = false, editingId = null, editingColId = null;
 
 document.title = CONFIG.TOURNAMENT + ' · Expenditure Tracker';
 $('#tName').textContent = CONFIG.TOURNAMENT;
@@ -331,26 +434,63 @@ document.querySelectorAll('.cur').forEach(e => e.textContent = CONFIG.CURRENCY);
 
 /* ---------- data layer ---------- */
 function demoSeed() {
-  const t = new Date(); const d = n => { const x = new Date(t); x.setDate(x.getDate() - n); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
+  const t = new Date();
+  const d = n => { const x = new Date(t); x.setDate(x.getDate() - n); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
   const mk = (i, date, category, description, paidTo, amount, mode, billNo, status, by) => ({ id: 'd' + i, date, category, description, paidTo, amount, mode, billNo, addedBy: by || 'Admin', notes: '', status: status || 'Approved', createdAt: date });
-  return [
-    mk(1, d(9), 'Ground & Pitch', 'Ground booking advance', 'Town Panchayat', 25000, 'Bank transfer', 'B-101'),
-    mk(2, d(8), 'Ground & Pitch', 'Line marking and goal posts repair', 'Ravi Sports', 6800, 'Cash', '554', 'Approved', 'Suresh'),
-    mk(3, d(7), 'Printing & Publicity', 'Flex banners and posters', 'Sree Digital Prints', 9400, 'UPI', 'SDP-88', 'Approved', 'Anu'),
-    mk(4, d(6), 'Jerseys & Kits', 'Volunteer jerseys (30)', 'Kerala Sportswear', 12600, 'UPI', 'KS-2210'),
-    mk(5, d(5), 'Prizes & Trophies', 'Winner and runner-up trophies', 'Golden Trophy House', 18500, 'Cash', 'GT-77'),
-    mk(6, d(4), 'Sound, Lights & Decor', 'PA system and floodlight hire', 'Vision Events', 14000, 'Bank transfer', 'VE-310'),
-    mk(7, d(3), 'Referees & Officials', 'Referee fees, round 1', 'District Referees Panel', 7200, 'Cash', '', 'Approved', 'Rahul'),
-    mk(8, d(3), 'Food & Refreshments', 'Water and snacks for teams', 'Annas Stores', 3150, 'Cash', '', 'Approved', 'Anu'),
-    mk(9, d(2), 'Medical & First Aid', 'First aid kit and ambulance standby', 'City Care', 4500, 'UPI', 'CC-19'),
-    mk(10, d(1), 'Referees & Officials', 'Referee fees, quarter finals', 'District Referees Panel', 9600, 'Cash', ''),
-    mk(11, d(1), 'Food & Refreshments', 'Lunch for officials', 'Hotel Pulari', 5200, 'UPI', 'HP-402', 'Pending', 'Rahul'),
-    mk(12, d(0), 'Transport', 'Trophy and kit transport', 'Mani Tempo', 1800, 'Cash', '', 'Pending', 'Suresh'),
-    mk(13, d(0), 'Miscellaneous', 'Extra footballs', 'Ravi Sports', 2400, 'Cash', '', 'Pending', 'Anu')
-  ];
+  const mc = (i, date, stage, type, amount, mode, collectedBy, notes) => ({ id: 'c' + i, date, stage, type, amount, mode, collectedBy: collectedBy || 'Admin', notes: notes || '', createdAt: date });
+
+  return {
+    expenses: [
+      mk(1, d(9), 'Ground & Pitch', 'Ground booking advance', 'Town Panchayat', 25000, 'Bank transfer', 'B-101'),
+      mk(2, d(8), 'Ground & Pitch', 'Line marking and goal posts repair', 'Ravi Sports', 6800, 'Cash', '554', 'Approved', 'Suresh'),
+      mk(3, d(7), 'Printing & Publicity', 'Flex banners and posters', 'Sree Digital Prints', 9400, 'UPI', 'SDP-88', 'Approved', 'Anu'),
+      mk(4, d(6), 'Jerseys & Kits', 'Volunteer jerseys (30)', 'Kerala Sportswear', 12600, 'UPI', 'KS-2210'),
+      mk(5, d(5), 'Prizes & Trophies', 'Winner and runner-up trophies', 'Golden Trophy House', 18500, 'Cash', 'GT-77'),
+      mk(6, d(4), 'Sound, Lights & Decor', 'PA system and floodlight hire', 'Vision Events', 14000, 'Bank transfer', 'VE-310'),
+      mk(7, d(3), 'Referees & Officials', 'Referee fees, round 1', 'District Referees Panel', 7200, 'Cash', '', 'Approved', 'Rahul'),
+      mk(8, d(3), 'Food & Refreshments', 'Water and snacks for teams', 'Annas Stores', 3150, 'Cash', '', 'Approved', 'Anu'),
+      mk(9, d(2), 'Medical & First Aid', 'First aid kit and ambulance standby', 'City Care', 4500, 'UPI', 'CC-19'),
+      mk(10, d(1), 'Referees & Officials', 'Referee fees, quarter finals', 'District Referees Panel', 9600, 'Cash', ''),
+      mk(11, d(1), 'Food & Refreshments', 'Lunch for officials', 'Hotel Pulari', 5200, 'UPI', 'HP-402', 'Pending', 'Rahul'),
+      mk(12, d(0), 'Transport', 'Trophy and kit transport', 'Mani Tempo', 1800, 'Cash', '', 'Pending', 'Suresh'),
+      mk(13, d(0), 'Miscellaneous', 'Extra footballs', 'Ravi Sports', 2400, 'Cash', '', 'Pending', 'Anu')
+    ],
+    collections: [
+      mc(1, d(4), '1st Match', 'Gate Tickets', 14500, 'Cash', 'Suresh', 'Opening match evening crowd'),
+      mc(2, d(3), '2nd Match', 'Gate Tickets', 16200, 'Cash', 'Rahul', 'Counter 1 & 2'),
+      mc(3, d(3), '3rd Match', 'Gate Tickets', 18900, 'UPI', 'Anu', 'UPI QR + cash counter'),
+      mc(4, d(2), '1st Quarter-Final', 'Gate Tickets', 24500, 'Cash', 'Suresh', 'Full gallery'),
+      mc(5, d(2), '2nd Quarter-Final', 'Gate Tickets', 12000, 'UPI', 'Admin', 'Local business sponsor passes'),
+      mc(6, d(1), '3rd Quarter-Final', 'Gate Tickets', 26800, 'Cash', 'Rahul', ''),
+      mc(7, d(1), '4th Quarter-Final', 'Gate Tickets', 29400, 'Cash', 'Suresh', 'Floodlight match'),
+      mc(8, d(0), 'Semi-Final 1 – 1st Leg', 'Gate Tickets', 34000, 'Cash', 'Anu', 'Record turnout')
+    ]
+  };
 }
-function demoStore() { let s = null; try { s = JSON.parse(localStorage.getItem('pgc_demo2')); } catch (e) {} return s || { expenses: demoSeed(), budget: 150000 }; }
-function demoSave() { try { localStorage.setItem('pgc_demo2', JSON.stringify({ expenses: state.expenses.map(e => Object.assign({}, e, { invoiceUrl: '' , hasInvoice: !!(e.invoiceUrl || e.hasInvoice) })), budget: state.budget })); } catch (e) {} }
+
+function demoStore() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem('pgc_demo2')); } catch (e) {}
+  const seed = demoSeed();
+  if (!s) return { expenses: seed.expenses, collections: seed.collections, budget: 150000 };
+  if (!Array.isArray(s.collections)) s.collections = seed.collections;
+  return s;
+}
+
+function demoSave() {
+  try {
+    const existing = demoStore();
+    const expensesToSave = admin
+      ? state.expenses
+      : existing.expenses.filter(e => stOf(e) !== 'Approved').concat(state.expenses);
+
+    localStorage.setItem('pgc_demo2', JSON.stringify({
+      expenses: expensesToSave.map(e => Object.assign({}, e, { invoiceUrl: '', hasInvoice: !!(e.invoiceUrl || e.hasInvoice) })),
+      collections: state.collections,
+      budget: state.budget
+    }));
+  } catch (e) {}
+}
 
 async function post(payload) {
   let j; try { const r = await fetch(CONFIG.API_URL, { method: 'POST', body: JSON.stringify(payload) }); j = await r.json(); } catch (e) { throw new Error('Cannot reach the Google Sheet script. Check CONFIG.API_URL and that the deployment access is "Anyone".'); }
@@ -365,10 +505,37 @@ async function adminApi(payload) {
 async function load(silent) {
   if (!silent) $('#sync').textContent = 'Syncing…';
   try {
-    if (DEMO) { const dp = demoPasses(); state.passSummary = summarize(dp); state.passes = admin ? dp : []; const s = demoStore(); state.expenses = s.expenses; state.budget = s.budget; if (!admin) { state.pendingCount = s.expenses.filter(e => stOf(e) === 'Pending').length; state.expenses = s.expenses.filter(e => stOf(e) === 'Approved'); } }
-    else if (admin) { const j = await post({ action: 'adminList', pin }); state.expenses = j.expenses; state.budget = j.settings.budget || 0; state.passes = (await post({ action: 'passList', pin })).passes || []; state.passSummary = summarize(state.passes); }
-    else { const j = await (await fetch(CONFIG.API_URL)).json(); if (!j.ok) throw new Error(j.error || 'Could not read the sheet'); state.expenses = j.expenses || []; state.budget = (j.settings && j.settings.budget) || 0; state.pendingCount = j.pendingCount || 0; state.passSummary = j.passSummary || null; state.passes = []; }
-    setBanner(); $('#sync').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    if (DEMO) {
+      const dp = demoPasses();
+      state.passSummary = summarize(dp);
+      state.passes = admin ? dp : [];
+      const s = demoStore();
+      state.expenses = s.expenses;
+      state.collections = s.collections || [];
+      state.budget = s.budget;
+      if (!admin) {
+        state.pendingCount = s.expenses.filter(e => stOf(e) === 'Pending').length;
+        state.expenses = s.expenses.filter(e => stOf(e) === 'Approved');
+      }
+    } else if (admin) {
+      const j = await post({ action: 'adminList', pin });
+      state.expenses = j.expenses || [];
+      state.collections = j.collections || [];
+      state.budget = (j.settings && j.settings.budget) || 0;
+      state.passes = (await post({ action: 'passList', pin })).passes || [];
+      state.passSummary = summarize(state.passes);
+    } else {
+      const j = await (await fetch(CONFIG.API_URL)).json();
+      if (!j.ok) throw new Error(j.error || 'Could not read the sheet');
+      state.expenses = j.expenses || [];
+      state.collections = j.collections || [];
+      state.budget = (j.settings && j.settings.budget) || 0;
+      state.pendingCount = j.pendingCount || 0;
+      state.passSummary = j.passSummary || null;
+      state.passes = [];
+    }
+    setBanner();
+    $('#sync').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   } catch (e) {
     $('#sync').textContent = 'Offline';
     if (!silent) setBanner('Could not load data from Google Sheets. Check the Apps Script URL and that access is set to "Anyone". (' + e.message + ')', true);
@@ -382,7 +549,9 @@ let tt; function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.cla
 
 /* ---------- admin login / logout ---------- */
 function setAdminUI() {
-  $('#adminTab').hidden = !admin; $('#setBudget').hidden = !admin;
+  $('#adminTab').hidden = !admin;
+  $('#setBudget').hidden = !admin;
+  if ($('#colAdminBox')) $('#colAdminBox').hidden = !admin;
   $('#lock').textContent = admin ? 'Admin · Log out' : 'Admin login';
   if (!admin && !$('#tab-admin').hidden) showTab('dash');
 }
@@ -391,7 +560,7 @@ async function tryLogin(p) {
   else { try { await post({ action: 'adminList', pin: p }); } catch (e) { throw new Error(e.wrongPin ? 'Wrong passcode' : e.message); } }
   pin = p; admin = true; try { sessionStorage.setItem('pgc_pin', p); } catch (e) {}
 }
-function logout(silent) { pin = ''; admin = false; try { sessionStorage.removeItem('pgc_pin'); } catch (e) {} setAdminUI(); resetForm('a'); load(); if (!silent) toast('Logged out'); else toast('Session expired. Please log in again.', true); }
+function logout(silent) { pin = ''; admin = false; try { sessionStorage.removeItem('pgc_pin'); } catch (e) {} setAdminUI(); resetForm('a'); resetColForm(); load(); if (!silent) toast('Logged out'); else toast('Session expired. Please log in again.', true); }
 $('#lock').onclick = () => { if (admin) return logout(); $('#pinInput').value = ''; $('#pinErr').textContent = ''; $('#pinDlg').showModal(); $('#pinInput').focus(); };
 $('#pinCancel').onclick = () => $('#pinDlg').close();
 $('#pinForm').onsubmit = async e => {
@@ -404,7 +573,10 @@ $('#refresh').onclick = () => load();
 /* ---------- tabs ---------- */
 function showTab(t) {
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
-  ['dash', 'submit', 'records', 'admin'].forEach(x => $('#tab-' + x).hidden = x !== t);
+  ['dash', 'collections', 'submit', 'records', 'admin'].forEach(x => {
+    const el = $('#tab-' + x);
+    if (el) el.hidden = x !== t;
+  });
   if (t === 'submit') $('#thanks').hidden = true;
   window.scrollTo({ top: 0 });
 }
@@ -422,7 +594,7 @@ const sorted = list => list.slice().sort((a, b) => (b.date || '').localeCompare(
 const approved = () => state.expenses.filter(e => stOf(e) === 'Approved');
 const pendingList = () => state.expenses.filter(e => stOf(e) === 'Pending');
 
-function renderAll() { renderDash(); renderPasses(); renderRecords(); renderAdmin(); }
+function renderAll() { renderDash(); renderPasses(); renderRecords(); renderAdmin(); renderCollections(); }
 
 /* ---------- dashboard (approved only) ---------- */
 function renderDash() {
@@ -484,6 +656,189 @@ function renderPasses() {
   rec.hidden = !list.length;
   rec.innerHTML = list.length ? `<table><thead><tr><th>Date</th><th>Pass no.</th><th>Holder</th><th>Type</th><th class="n">Qty</th><th class="n">Paid</th></tr></thead><tbody>${list.map(p => `<tr><td style="white-space:nowrap">${esc(fmtDate(p.date))}</td><td>${esc(p.passNo)}</td><td>${esc(p.name)}</td><td><span class="tag">${esc(p.type)}</span></td><td class="n">${p.qty}</td><td class="n"><b>${esc(money(p.paid))}</b>${p.price > p.paid ? ` <span class="sub2">of ${esc(money(p.price))}</span>` : ''}</td></tr>`).join('')}</tbody></table>` : '';
 }
+
+/* ---------- daily collections page ---------- */
+(function initColSelects() {
+  const stageOpts = MATCH_GROUPS.map(g =>
+    `<optgroup label="${esc(g.label)}">${g.items.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}</optgroup>`
+  ).join('');
+  $('#cStage').innerHTML = stageOpts;
+  $('#cqStage').innerHTML = '<option value="">All matches / stages</option>' + stageOpts;
+  $('#cType').innerHTML = COLLECTION_TYPES.map(t => `<option>${esc(t)}</option>`).join('');
+  $('#cMode').innerHTML = MODES.map(m => `<option>${esc(m)}</option>`).join('');
+})();
+
+function stageTagClass(st) {
+  if (/Quarter/i.test(st)) return 'stage-qf';
+  if (/Semi/i.test(st)) return 'stage-sf';
+  if (/Final/i.test(st)) return 'stage-final';
+  return '';
+}
+
+function resetColForm() {
+  editingColId = null;
+  $('#cFormTitle').textContent = 'Record daily match collection';
+  $('#cSave').textContent = 'Save collection';
+  $('#cCancel').hidden = true;
+  $('#form-c').reset();
+  $('#cDate').value = today();
+  try { $('#cBy').value = localStorage.getItem('pgc_by_c') || ''; } catch (e) {}
+}
+resetColForm();
+
+function startColEdit(id) {
+  const c = state.collections.find(x => x.id === id);
+  if (!c || !admin) return;
+  editingColId = id;
+  $('#cDate').value = c.date;
+  $('#cStage').value = c.stage;
+  $('#cType').value = c.type || COLLECTION_TYPES[0];
+  $('#cAmt').value = c.amount;
+  $('#cMode').value = c.mode || MODES[0];
+  $('#cBy').value = c.collectedBy || '';
+  $('#cNotes').value = c.notes || '';
+  $('#cFormTitle').textContent = 'Edit collection entry';
+  $('#cSave').textContent = 'Update collection';
+  $('#cCancel').hidden = false;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('#cCancel').onclick = () => resetColForm();
+
+function colFiltered() {
+  const q = $('#cqSearch').value.trim().toLowerCase();
+  const st = $('#cqStage').value;
+  const f = $('#cqFrom').value;
+  const t = $('#cqTo').value;
+  return sorted(state.collections).filter(c =>
+    (!st || c.stage === st) &&
+    (!f || c.date >= f) &&
+    (!t || c.date <= t) &&
+    (!q || [c.stage, c.type, c.collectedBy, c.mode, c.notes].join(' ').toLowerCase().includes(q))
+  );
+}
+
+function renderCollections() {
+  const cols = state.collections || [];
+  const totalCol = cols.reduce((s, c) => s + c.amount, 0);
+  const totalExp = approved().reduce((s, e) => s + e.amount, 0);
+  const net = totalCol - totalExp;
+  const td = today();
+  const todayList = cols.filter(c => c.date === td);
+  const todaySum = todayList.reduce((s, c) => s + c.amount, 0);
+
+  $('#cTotal').textContent = money(totalCol);
+  $('#cCount').textContent = cols.length + (cols.length === 1 ? ' collection entry' : ' collection entries');
+  $('#cToday').textContent = money(todaySum);
+  $('#cTodaySub').textContent = todayList.length + (todayList.length === 1 ? ' entry today' : ' entries today');
+
+  const netEl = $('#cNet');
+  netEl.textContent = (net < 0 ? '-' : '') + money(Math.abs(net));
+  netEl.classList.toggle('over', net < 0);
+  netEl.classList.toggle('pos', net > 0);
+
+  const byStage = sumBy(cols, 'stage');
+  const top = byStage[0];
+  $('#cTopVal').textContent = top ? money(top[1]) : '0';
+  $('#cTopSub').textContent = top ? top[0] : '-';
+
+  // Stage horizontal bars
+  const maxSt = Math.max(1, ...byStage.map(a => a[1]));
+  $('#cStageBars').innerHTML = byStage.length
+    ? byStage.map(([k, v]) => `<div class="hbar"><div class="t"><span>${esc(k)}</span><b>${esc(money(v))}</b></div><div class="bar"><i style="width:${v / maxSt * 100}%"></i></div></div>`).join('')
+    : '<div class="empty">No collections recorded yet</div>';
+
+  // Daily columns
+  const days = sumBy(cols, 'date').sort((a, b) => a[0].localeCompare(b[0])).slice(-14);
+  const mxd = Math.max(1, ...days.map(d => d[1]));
+  $('#cDailyCols').innerHTML = days.length
+    ? days.map(([d, v]) => `<div class="col"><div class="v">${v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v}</div><div class="b" style="height:${v / mxd * 130}px" title="${esc(fmtDate(d))}: ${esc(money(v))}"></div><span>${esc(shortDate(d))}</span></div>`).join('')
+    : '<div class="empty" style="width:100%">No collections recorded yet</div>';
+
+  // Table
+  const list = colFiltered();
+  $('#cListCount').textContent = '(' + list.length + ' of ' + cols.length + ')';
+  $('#cFiltTotal').textContent = money(list.reduce((s, c) => s + c.amount, 0));
+  $('#cRecords').innerHTML = list.length
+    ? `<table><thead><tr><th>Date</th><th>Match / Stage</th><th>Type</th><th>Mode</th><th>Collected By</th><th class="n">Amount</th>${admin ? '<th></th>' : ''}</tr></thead><tbody>${
+        list.map(c => `<tr>
+          <td style="white-space:nowrap">${esc(fmtDate(c.date))}</td>
+          <td><span class="tag ${stageTagClass(c.stage)}">${esc(c.stage)}</span>${c.notes ? `<div class="sub2" style="margin-top:3px">${esc(c.notes)}</div>` : ''}</td>
+          <td>${esc(c.type || '')}</td>
+          <td>${esc(c.mode || '')}</td>
+          <td>${esc(c.collectedBy || '')}</td>
+          <td class="n"><b>${esc(money(c.amount))}</b></td>
+          ${admin ? `<td style="white-space:nowrap"><button class="btn ghost sm" data-cact="edit" data-id="${esc(c.id)}">Edit</button> <button class="btn danger sm" data-cact="del" data-id="${esc(c.id)}">Delete</button></td>` : ''}
+        </tr>`).join('')
+      }</tbody></table>`
+    : '<div class="empty">No matching collection entries.</div>';
+}
+['#cqSearch', '#cqStage', '#cqFrom', '#cqTo'].forEach(s => $(s).addEventListener('input', renderCollections));
+
+$('#form-c').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  if (!admin) return;
+  const payload = {
+    date: $('#cDate').value.trim(),
+    stage: $('#cStage').value.trim(),
+    type: $('#cType').value.trim(),
+    amount: Number($('#cAmt').value),
+    mode: $('#cMode').value.trim(),
+    collectedBy: $('#cBy').value.trim(),
+    notes: $('#cNotes').value.trim()
+  };
+  if (!payload.date || !payload.stage || !(payload.amount > 0)) {
+    toast('Please fill date, match/stage and a valid amount', true);
+    return;
+  }
+  try { localStorage.setItem('pgc_by_c', payload.collectedBy); } catch (e) {}
+  const btn = $('#cSave');
+  btn.disabled = true;
+  try {
+    if (editingColId) {
+      payload.id = editingColId;
+      if (!DEMO) await adminApi({ action: 'updateCollection', collection: payload });
+      const idx = state.collections.findIndex(x => x.id === editingColId);
+      if (idx >= 0) state.collections[idx] = Object.assign({}, state.collections[idx], payload);
+      toast('Collection updated');
+      resetColForm();
+    } else {
+      let id = 'c' + Date.now();
+      if (!DEMO) id = (await adminApi({ action: 'addCollection', collection: payload })).id;
+      state.collections.push(Object.assign({ id, createdAt: new Date().toISOString() }, payload));
+      toast('Collection recorded');
+      resetColForm();
+    }
+    if (DEMO) demoSave();
+    renderAll();
+  } catch (e) {
+    toast(e.message, true);
+    btn.textContent = editingColId ? 'Update collection' : 'Save collection';
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('#cRecords').addEventListener('click', e => {
+  const b = e.target.closest('[data-cact]');
+  if (!b || !admin) return;
+  const id = b.dataset.id;
+  if (b.dataset.cact === 'edit') return startColEdit(id);
+  if (b.dataset.cact === 'del') return confirmDelete(id, 'collection');
+});
+
+$('#cCsv').onclick = () => {
+  const list = colFiltered();
+  const head = ['Date', 'Match / Stage', 'Collection Type', 'Amount', 'Payment Mode', 'Collected By', 'Notes'];
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const csv = [head.map(q).join(',')].concat(
+    list.map(c => [c.date, c.stage, c.type, c.amount, c.mode, c.collectedBy, c.notes].map(q).join(','))
+  ).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
+  a.download = 'pulari-golden-cup-collections.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
 
 /* ---------- public records ---------- */
 function filtered() {
@@ -552,7 +907,7 @@ resetForm('m'); resetForm('a');
 function readForm(p) { const g = k => $('#' + p + k).value.trim(); return { date: g('Date'), category: g('Cat'), amount: Number(g('Amt')), description: g('Desc'), paidTo: g('Paid'), mode: g('Mode'), billNo: g('Bill'), addedBy: g('By'), notes: g('Notes') }; }
 function startEdit(id) {
   const e = state.expenses.find(x => x.id === id); if (!e) return;
-  editingId = id; showSub('new'); editingId = id;
+  showSub('new'); editingId = id;
   $('#aDate').value = e.date; $('#aCat').value = e.category; $('#aAmt').value = e.amount; $('#aDesc').value = e.description; $('#aPaid').value = e.paidTo || ''; $('#aMode').value = e.mode || MODES[0]; $('#aBill').value = e.billNo || ''; $('#aBy').value = e.addedBy || ''; $('#aNotes').value = e.notes || '';
   $('#aFileInfo').innerHTML = e.invoiceUrl ? `Current invoice: <button type="button" class="btn ghost sm" data-inv="${esc(e.invoiceUrl)}" data-mime="${esc(e.invoiceMime || '')}">View invoice</button> &nbsp; <label style="display:inline;text-transform:none;letter-spacing:0;font-size:13px"><input id="aRemoveInv" type="checkbox" style="width:auto;min-height:0"> Remove it</label> &nbsp; (or choose a new file to replace)` : FILE_HINT;
   $('#aTitle').textContent = 'Edit entry'; $('#aSave').textContent = 'Update entry'; $('#aCancel').hidden = false; $('#subNewBtn').textContent = 'Editing…';
@@ -644,11 +999,38 @@ $('#pwForm').addEventListener('submit', async e => {
 });
 
 /* ---------- delete + budget ---------- */
-let delId = null;
-function confirmDelete(id) { const e = state.expenses.find(x => x.id === id); if (!e) return; delId = id; $('#delText').textContent = `${fmtDate(e.date)} · ${e.description} · ${money(e.amount)}`; $('#delDlg').showModal(); }
+let delId = null, delType = 'expense';
+function confirmDelete(id, type = 'expense') {
+  delId = id;
+  delType = type;
+  if (type === 'collection') {
+    const c = state.collections.find(x => x.id === id);
+    if (!c) return;
+    $('#delText').textContent = `${fmtDate(c.date)} · ${c.stage} (${c.type}) · ${money(c.amount)}`;
+  } else {
+    const e = state.expenses.find(x => x.id === id);
+    if (!e) return;
+    $('#delText').textContent = `${fmtDate(e.date)} · ${e.description} · ${money(e.amount)}`;
+  }
+  $('#delDlg').showModal();
+}
 $('#delNo').onclick = () => $('#delDlg').close();
 $('#delYes').onclick = async () => {
-  try { if (!DEMO) await adminApi({ action: 'delete', id: delId }); state.expenses = state.expenses.filter(e => e.id !== delId); if (DEMO) demoSave(); renderAll(); toast('Entry deleted'); } catch (e) { toast(e.message, true); }
+  try {
+    if (delType === 'collection') {
+      if (!DEMO) await adminApi({ action: 'deleteCollection', id: delId });
+      state.collections = state.collections.filter(c => c.id !== delId);
+      if (editingColId === delId) resetColForm();
+      toast('Collection deleted');
+    } else {
+      if (!DEMO) await adminApi({ action: 'delete', id: delId });
+      state.expenses = state.expenses.filter(e => e.id !== delId);
+      if (editingId === delId) resetForm('a');
+      toast('Entry deleted');
+    }
+    if (DEMO) demoSave();
+    renderAll();
+  } catch (e) { toast(e.message, true); }
   $('#delDlg').close();
 };
 $('#setBudget').onclick = () => { $('#budInput').value = state.budget || ''; $('#budDlg').showModal(); $('#budInput').focus(); };
@@ -668,10 +1050,9 @@ function csvOut(list, name) {
 $('#csv').onclick = () => csvOut(filtered(), 'pulari-golden-cup-approved.csv');
 $('#aCsv').onclick = () => csvOut(adminFiltered(), 'pulari-golden-cup-all-entries.csv');
 
-
 /* ---------- auto refresh ---------- */
 let autoBusy = false;
-async function autoLoad() { if (document.hidden || autoBusy || (!admin && false)) return; autoBusy = true; try { await load(true); } finally { autoBusy = false; } }
+async function autoLoad() { if (document.hidden || autoBusy) return; autoBusy = true; try { await load(true); } finally { autoBusy = false; } }
 setInterval(autoLoad, Math.max(10, CONFIG.AUTO_REFRESH_SEC || 30) * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) autoLoad(); });
 window.addEventListener('focus', autoLoad);
